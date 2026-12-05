@@ -36,7 +36,7 @@ L'app è una PWA (sito web installabile sulla schermata Home), ospitata gratis s
 
 Le versioni multi-thread di Stockfish richiedono gli header COOP/COEP, che GitHub Pages non consente di impostare; la lite single-threaded non ne ha bisogno e il README la indica come scelta consigliata. Stockfish.js è sotto licenza GPLv3: per uso personale nessun vincolo, se un giorno l'app venisse distribuita anche il suo codice andrebbe rilasciato con la stessa licenza.
 
-Nota: i test attuali girano con `tsx --test` (nessuna dipendenza). Passando a Vitest in fase 0, migrare gli import da `node:test` a `vitest` e aggiornare lo script `test`.
+Test: Vitest (`npm test`), importato da `vitest`; `vitest.config` è dentro `vite.config.ts`.
 
 ## Struttura del progetto
 
@@ -50,7 +50,7 @@ src/
     layout.tsx             barra in basso, adattamento al telefono
   core/
     chess/
-      game.ts              wrapper di chess.js: mossa, annulla, FEN, PGN, esito
+      game.ts              wrapper di chess.js: mossa, annulla, FEN, PGN, esito   [FATTO]
       material.ts          conteggio materiale, pezzi in presa
       openings.ts          riconoscimento apertura e mosse "di libro"             [FATTO]
     engine/
@@ -72,7 +72,7 @@ src/
     rating/
       playerElo.ts         Elo stimato del giocatore                                [FATTO]
     storage/
-      db.ts                IndexedDB: partite, cache analisi, impostazioni
+      db.ts                IndexedDB: partite, cache analisi, impostazioni         [FATTO: schema v1, partita in corso]
   features/
     home/                  scelta bot, colore, opzioni
     play/                  partita in corso + pannello coach
@@ -91,8 +91,11 @@ src/
     settingsStore.ts       impostazioni persistenti
   i18n/it.ts               tutti i testi in italiano
   assets/sounds/           suoni mossa, cattura, scacco, fine
-public/engine/             stockfish-19-lite-single.js e .wasm
+public/engine/             stockfish-19-lite-single.js e .wasm, COPYING.txt (GPLv3)
+.github/workflows/deploy.yml   build, test e pubblicazione su Pages a ogni push su main
 ```
+
+Nota di fase 1: finché non c'è il router, `App.tsx` sceglie la schermata dallo store (`screen`); l'indirizzo con `#prova` apre la pagina di prova del motore. La base di Vite è `/ScacchiSolo_PHONE/` (cambia con `VITE_BASE`). L'avversario di fase 1 è fisso (`il-custode`, 1400).
 
 Regole di dipendenza: `features` usa `core`, `ui` e `store`; `core` non importa mai da `features`, `ui` o `store`. Ogni file sotto `core/analysis` e `core/bot` ha un file di test accanto.
 
@@ -263,14 +266,14 @@ Sette fasi, una per sessione, ciascuna chiusa da una pull request: la fase succe
 
 Stato: la logica pura di fase 2 (bot, profili, scelta mossa) e di fase 3 (Win%, categorie, precisione), più il parsing UCI e l'Elo del giocatore, è già scritta e collaudata (41 test). Restano le parti che richiedono pacchetti: interfaccia, motore nel worker, regole di gioco (chess.js), salvataggio.
 
-### Fase 0 – Fondamenta
+### Fase 0 – Fondamenta  (fatta)
 
 Repository, Vite + React + TypeScript, manifest PWA, pubblicazione automatica su GitHub Pages con GitHub Actions, worker Stockfish caricato da `public/engine/`.
 
 - [ ] L'indirizzo GitHub Pages si apre sul telefono e si installa sulla Home
 - [ ] Una pagina di prova mostra la `bestmove` della posizione iniziale calcolata sul telefono
 
-### Fase 1 – Partita base
+### Fase 1 – Partita base  (fatta)
 
 Scacchiera, mosse con tocco e trascinamento, promozione, fine partita, avversario Stockfish fisso a 1400, annulla, gira scacchiera, salvataggio della partita in corso.
 

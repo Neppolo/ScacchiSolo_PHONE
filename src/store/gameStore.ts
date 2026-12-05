@@ -1,0 +1,224 @@
+import { create } from 'zustand';
+import { Game, resignation, type Outcome } from '../core/chess/game';
+import { CancelledError } from '../core/engine/engineClient';
+import { getProfile, type BotProfile } from '../core/bot/profiles';
+import { uciOptionsFor, searchLimitFor } from '../core/bot/strength';
+import { humanDelayMs } from '../core/bot/chooseMove';
+import { createRng } from '../core/bot/rng';
+import { clearCurrentGame, loadCurrentGame, saveCurrentGame, type SavedGame } from '../core/storage/db';
+import { getEnginePool } from '../app/engine';
+import type { Color } from '../core/engine/uci';
+
+/** Fase 1: avversario fisso a 1400 Elo. */
+export const FIXED_BOT_ID = 'il-custode';
+
+export function fixedBot(): BotProfile {
+  const profile = getProfile(FIXED_BOT_ID) ?? undefined;
+  if (!profile) throw new Error(`Bot ${FIXED_BOT_ID} non trovato`);
+  return profile;
+}
+
+interface GameState {
+  screen: 'home' | 'play';
+  /** Partita interrotta trovata sul telefono. */
+  saved: SavedGame | null;
+  loaded: boolean;
+  moves: string[];
+  playerColor: Color;
+  orientation: Color;
+  seed: number;
+  botThinking: boolean;
+  resigned: Outcome | null;
+  engineError: boolean;
+
+  loadSaved(): Promise<void>;
+  start(choice: Color | 'random'): void;
+  resume(): void;
+  playerMove(from: string, to: string, promotion?: string): boolean;
+  undo(): void;
+  flip(): void;
+  resign(): void;
+  retryBot(): void;
+  leave(): void;
+}
+
+let botToken = 0;
+
+export const outcomeOf = (state: Pick<GameState, 'moves' | 'resigned'>): Outcome | null =>
+  state.resigned ?? Game.fromUci(state.moves).outcome();
+
+export const canUndo = (s: GameState): boolean => {
+  if (s.screen !== 'play' || outcomeOf(s)) return false;
+  const min = s.playerColor === 'w' ? 0 : 1;
+  const turn = Game.fromUci(s.moves).turn;
+  const remove = turn === s.playerColor ? 2 : 1;
+  return s.moves.length - remove >= min;
+};
+
+export const useGameStore = create<GameState>((set, get) => {
+  const persist = () => {
+    const s = get();
+    if (s.screen !== 'play') return;
+    if (outcomeOf(s)) {
+      void clearCurrentGame();
+      set({ saved: null });
+      return;
+    }
+    const saved: SavedGame = {
+      moves: s.moves,
+      playerColor: s.playerColor,
+      botId: FIXED_BOT_ID,
+      seed: s.seed,
+      orientation: s.orientation,
+      updatedAt: Date.now(),
+    };
+    void saveCurrentGame(saved);
+    set({ saved });
+  };
+
+  const maybeBotMove = () => {
+    const s = get();
+    if (s.screen !== 'play' || outcomeOf(s)) return;
+    const game = Game.fromUci(s.moves);
+    if (game.turn === s.playerColor) return;
+
+    const token = ++botToken;
+    set({ botThinking: true, engineError: false });
+    const profile = fixedBot();
+    const rng = createRng(s.seed + s.moves.length);
+    const { bot } = getEnginePool();
+
+    void (async () => {
+      try {
+        const started = Date.now();
+        await bot.init();
+        bot.configure(uciOptionsFor(profile));
+        const limit = searchLimitFor(profile);
+        const result = await bot.search(game.fen, {
+          movetimeMs: limit.movetimeMs,
+          depth: limit.depth,
+          multipv: limit.multipv,
+        });
+        const wait = humanDelayMs(rng) - (Date.now() - started);
+        if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+        if (token !== botToken) return;
+        const check = Game.fromUci(get().moves);
+        const move = result.best ? check.moveUci(result.best) : null;
+        if (!move) throw new Error('Mossa del motore non valida');
+        set({ moves: check.uciMoves, botThinking: false });
+        persist();
+      } catch (error) {
+        if (token !== botToken || error instanceof CancelledError) return;
+        set({ botThinking: false, engineError: true });
+      }
+    })();
+  };
+
+  const cancelBot = () => {
+    botToken++;
+    getEnginePool().bot.stop();
+    set({ botThinking: false, engineError: false });
+  };
+
+  return {
+    screen: 'home',
+    saved: null,
+    loaded: false,
+    moves: [],
+    playerColor: 'w',
+    orientation: 'w',
+    seed: 1,
+    botThinking: false,
+    resigned: null,
+    engineError: false,
+
+    async loadSaved() {
+      const saved = await loadCurrentGame();
+      // Una partita salvata con mosse non valide non si riprende.
+      let ok = saved;
+      if (saved && saved.moves.length === 0) ok = null;
+      else if (saved) {
+        try {
+          Game.fromUci(saved.moves);
+        } catch {
+          ok = null;
+        }
+      }
+      set({ saved: ok, loaded: true });
+    },
+
+    start(choice) {
+      cancelBot();
+      const color: Color = choice === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : choice;
+      set({
+        screen: 'play',
+        moves: [],
+        playerColor: color,
+        orientation: color,
+        seed: Math.floor(Math.random() * 2 ** 31),
+        resigned: null,
+      });
+      persist();
+      maybeBotMove();
+    },
+
+    resume() {
+      const saved = get().saved;
+      if (!saved) return;
+      cancelBot();
+      set({
+        screen: 'play',
+        moves: saved.moves,
+        playerColor: saved.playerColor,
+        orientation: saved.orientation,
+        seed: saved.seed,
+        resigned: null,
+      });
+      maybeBotMove();
+    },
+
+    playerMove(from, to, promotion) {
+      const s = get();
+      if (s.screen !== 'play' || s.botThinking || outcomeOf(s)) return false;
+      const game = Game.fromUci(s.moves);
+      if (game.turn !== s.playerColor) return false;
+      if (!game.move(from, to, promotion)) return false;
+      set({ moves: game.uciMoves });
+      persist();
+      maybeBotMove();
+      return true;
+    },
+
+    undo() {
+      const s = get();
+      if (!canUndo(s)) return;
+      const turn = Game.fromUci(s.moves).turn;
+      const remove = turn === s.playerColor ? 2 : 1;
+      cancelBot();
+      set({ moves: s.moves.slice(0, s.moves.length - remove) });
+      persist();
+    },
+
+    flip() {
+      set({ orientation: get().orientation === 'w' ? 'b' : 'w' });
+      persist();
+    },
+
+    resign() {
+      const s = get();
+      if (s.screen !== 'play' || outcomeOf(s)) return;
+      cancelBot();
+      set({ resigned: resignation(s.playerColor) });
+      persist();
+    },
+
+    retryBot() {
+      maybeBotMove();
+    },
+
+    leave() {
+      cancelBot();
+      set({ screen: 'home' });
+    },
+  };
+});
