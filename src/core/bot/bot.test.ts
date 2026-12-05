@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { createRng, pickWeighted } from './rng';
 import { BOT_PROFILES, bandOf, getProfile, recommendedBot } from './profiles';
