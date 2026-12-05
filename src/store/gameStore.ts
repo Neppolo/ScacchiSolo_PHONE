@@ -1,20 +1,21 @@
 import { create } from 'zustand';
 import { Game, resignation, type Outcome } from '../core/chess/game';
 import { CancelledError } from '../core/engine/engineClient';
-import { getProfile, type BotProfile } from '../core/bot/profiles';
+import { getProfile, recommendedBot, type BotProfile } from '../core/bot/profiles';
 import { uciOptionsFor, searchLimitFor } from '../core/bot/strength';
+import { linesToRequest, selectBotMove } from '../core/bot/selectMove';
 import { humanDelayMs } from '../core/bot/chooseMove';
 import { createRng } from '../core/bot/rng';
 import { clearCurrentGame, loadCurrentGame, saveCurrentGame, type SavedGame } from '../core/storage/db';
 import { getEnginePool } from '../app/engine';
 import type { Color } from '../core/engine/uci';
 
-/** Fase 1: avversario fisso a 1400 Elo. */
-export const FIXED_BOT_ID = 'il-custode';
+/** Elo di partenza del giocatore (la stima vera arriva in fase 4). */
+export const START_PLAYER_ELO = 800;
 
-export function fixedBot(): BotProfile {
-  const profile = getProfile(FIXED_BOT_ID) ?? undefined;
-  if (!profile) throw new Error(`Bot ${FIXED_BOT_ID} non trovato`);
+export function botById(id: string): BotProfile {
+  const profile = getProfile(id) ?? getProfile('il-custode');
+  if (!profile) throw new Error(`Bot ${id} non trovato`);
   return profile;
 }
 
@@ -27,11 +28,14 @@ interface GameState {
   playerColor: Color;
   orientation: Color;
   seed: number;
+  /** Bot scelto nella Home, poi quello della partita in corso. */
+  botId: string;
   botThinking: boolean;
   resigned: Outcome | null;
   engineError: boolean;
 
   loadSaved(): Promise<void>;
+  selectBot(id: string): void;
   start(choice: Color | 'random'): void;
   resume(): void;
   playerMove(from: string, to: string, promotion?: string): boolean;
@@ -67,7 +71,7 @@ export const useGameStore = create<GameState>((set, get) => {
     const saved: SavedGame = {
       moves: s.moves,
       playerColor: s.playerColor,
-      botId: FIXED_BOT_ID,
+      botId: s.botId,
       seed: s.seed,
       orientation: s.orientation,
       updatedAt: Date.now(),
@@ -84,7 +88,8 @@ export const useGameStore = create<GameState>((set, get) => {
 
     const token = ++botToken;
     set({ botThinking: true, engineError: false });
-    const profile = fixedBot();
+    const profile = botById(s.botId);
+    const botMoveNumber = Math.floor(s.moves.length / 2) + 1;
     const rng = createRng(s.seed + s.moves.length);
     const { bot } = getEnginePool();
 
@@ -97,13 +102,23 @@ export const useGameStore = create<GameState>((set, get) => {
         const result = await bot.search(game.fen, {
           movetimeMs: limit.movetimeMs,
           depth: limit.depth,
-          multipv: limit.multipv,
+          multipv: linesToRequest(profile, botMoveNumber),
         });
         const wait = humanDelayMs(rng) - (Date.now() - started);
         if (wait > 0) await new Promise((r) => setTimeout(r, wait));
         if (token !== botToken) return;
         const check = Game.fromUci(get().moves);
-        const move = result.best ? check.moveUci(result.best) : null;
+        const chosen = selectBotMove({
+          profile,
+          lines: result.lines,
+          best: result.best,
+          color: game.turn,
+          legalMoves: check.legalMoves(),
+          mateInOne: check.mateInOne(),
+          botMoveNumber,
+          rng,
+        });
+        const move = check.moveUci(chosen);
         if (!move) throw new Error('Mossa del motore non valida');
         set({ moves: check.uciMoves, botThinking: false });
         persist();
@@ -128,6 +143,7 @@ export const useGameStore = create<GameState>((set, get) => {
     playerColor: 'w',
     orientation: 'w',
     seed: 1,
+    botId: recommendedBot(START_PLAYER_ELO).id,
     botThinking: false,
     resigned: null,
     engineError: false,
@@ -145,6 +161,10 @@ export const useGameStore = create<GameState>((set, get) => {
         }
       }
       set({ saved: ok, loaded: true });
+    },
+
+    selectBot(id) {
+      set({ botId: id });
     },
 
     start(choice) {
@@ -172,6 +192,7 @@ export const useGameStore = create<GameState>((set, get) => {
         playerColor: saved.playerColor,
         orientation: saved.orientation,
         seed: saved.seed,
+        botId: saved.botId,
         resigned: null,
       });
       maybeBotMove();

@@ -5,17 +5,18 @@ App di scacchi per un solo giocatore (PWA, da usare dal telefono). Architettura 
 
 ## Stato
 
-Fatto (64 test con Vitest: `npm test`; `npm run typecheck`; `npm run build`):
+Fatto (67 test con Vitest: `npm test`; `npm run typecheck`; `npm run build`):
 
 - Fase 0: Vite + React + TypeScript, PWA (`vite-plugin-pwa`), workflow GitHub Pages (`.github/workflows/deploy.yml`),
   Stockfish 19 lite single-threaded in `public/engine/`. Pagina di prova del motore: indirizzo con `#prova`.
   `engineClient` collaudato con Stockfish vero (righe `info` con multipv e matto lette correttamente).
 - Fase 1: partita contro Il Custode (1400, fisso), tocco e trascinamento, promozione, fine partita, annulla,
   gira, abbandona, salvataggio della partita in corso in IndexedDB (`core/storage/db.ts`) e "Riprendi".
+- Fase 2: Home con la scala dei 14 bot per fasce (consigliato = più vicino a 800 Elo, finché non c'è l'Elo stimato),
+  `core/bot/selectMove.ts` (scelta mossa per ogni profilo, varietà d'apertura, seme), attesa umana.
 - `core/`: `uci`, `engineClient`, `enginePool`, `openings`, `analysis/*`, `bot/*`, `rating/playerElo`, `chess/game.ts`
 
-Da fare, in ordine: fase 2 (schermata Home con la scala dei bot, scelta mossa manuale sotto 1320 nello store),
-fase 3 (coach dal vivo), fase 4 (revisione e storico), fase 5, fase 6. Mancano `material.ts`, `explain.ts`,
+Da fare, in ordine: fase 3 (coach dal vivo), fase 4 (revisione e storico), fase 5, fase 6. Mancano `material.ts`, `explain.ts`,
 `reviewRunner.ts`, stile e suoni. Il pacchetto `tsx` non serve più (test con Vitest).
 
 ## Regole

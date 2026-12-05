@@ -113,6 +113,12 @@ export class Game {
     }));
   }
 
+  /** Mossa UCI che dà matto subito, se esiste. */
+  mateInOne(): string | null {
+    const m = this.chess.moves({ verbose: true }).find((x) => x.san.endsWith('#'));
+    return m ? uciOf(m) : null;
+  }
+
   /** Casella del re di `color` (per evidenziare lo scacco). */
   kingSquare(color: Color): string | null {
     for (const row of this.chess.board()) {

@@ -23,7 +23,11 @@ export const itGame = {
     engineTest: 'Prova del motore',
     resume: 'Riprendi la partita',
     resumeInfo: (moves: number) => `${moves} semimosse giocate`,
-    botLine: (name: string, elo: number) => `Avversario: ${name} · Elo indicativo ${elo}`,
+    botTitle: 'Scegli l’avversario',
+    recommended: 'Consigliato',
+    eloNote: 'Elo indicativo, non equivalente a un punteggio online.',
+    elo: (elo: number) => `Elo ${elo}`,
+    bands: { Principiante: 'Principiante', Intermedio: 'Intermedio', Avanzato: 'Avanzato', Esperto: 'Esperto' },
   },
   play: {
     you: 'Tu',

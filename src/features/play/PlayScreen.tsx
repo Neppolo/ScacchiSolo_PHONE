@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { itGame } from '../../i18n/it';
 import { Game, type Outcome } from '../../core/chess/game';
 import { Board } from '../../ui/Board';
-import { canUndo, fixedBot, outcomeOf, useGameStore } from '../../store/gameStore';
+import { canUndo, botById, outcomeOf, useGameStore } from '../../store/gameStore';
 
 const PROMOTIONS = [
   { piece: 'q', label: itGame.play.queen, glyph: '♛' },
@@ -21,7 +21,7 @@ function outcomeText(outcome: Outcome, playerColor: 'w' | 'b'): { title: string;
 export function PlayScreen() {
   const s = useGameStore();
   const t = itGame.play;
-  const bot = fixedBot();
+  const bot = botById(s.botId);
   const [pending, setPending] = useState<{ from: string; to: string } | null>(null);
   const [confirmResign, setConfirmResign] = useState(false);
 
