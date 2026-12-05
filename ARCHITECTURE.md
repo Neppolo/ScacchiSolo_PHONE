@@ -52,11 +52,11 @@ src/
     chess/
       game.ts              wrapper di chess.js: mossa, annulla, FEN, PGN, esito
       material.ts          conteggio materiale, pezzi in presa
-      openings.ts          riconoscimento apertura e mosse "di libro"
+      openings.ts          riconoscimento apertura e mosse "di libro"             [FATTO]
     engine/
       uci.ts               parsing righe UCI (info, bestmove, score cp/mate)        [FATTO]
-      engineClient.ts      un worker Stockfish + coda di richieste
-      enginePool.ts        crea i due motori (bot e analisi)
+      engineClient.ts      un worker Stockfish + coda di richieste                 [FATTO, provato con worker finto]
+      enginePool.ts        crea i due motori (bot e analisi)                       [FATTO]
     bot/
       profiles.ts          scala dei bot: Elo, nome, impostazioni                   [FATTO]
       strength.ts          da Elo a parametri del motore                            [FATTO]
