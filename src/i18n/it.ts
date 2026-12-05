@@ -20,6 +20,9 @@ export const itGame = {
       `Scarico il motore… ${percent}%${attempt > 1 ? ` (tentativo ${attempt})` : ''}`,
     failed: 'Non riesco a scaricare il motore: la connessione è troppo debole.',
     retry: 'Riprova',
+    manual: 'Carica il motore a mano',
+    manualDownload: 'Scarica il file del motore (1,8 MB) con il browser',
+    manualPick: 'Poi sceglilo qui (cartella Download):',
   },
   home: {
     play: 'Gioca',
