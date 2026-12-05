@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { it } from '../i18n/it';
 import { getEnginePool } from './engine';
+import { diagnoseEngine } from './diagnose';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -8,6 +9,7 @@ const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 export function EngineTest() {
   const [state, setState] = useState<'idle' | 'busy' | 'error'>('idle');
   const [detail, setDetail] = useState('');
+  const [diag, setDiag] = useState<string[] | null>(null);
   const [out, setOut] = useState<{ best: string; score: string; depth: number } | null>(null);
   const t = it.engineTest;
 
@@ -34,6 +36,12 @@ export function EngineTest() {
       <button className="primary" onClick={run} disabled={state === 'busy'}>
         {state === 'busy' ? t.thinking : t.run}
       </button>
+      <button style={{ marginLeft: 8 }} onClick={() => void diagnoseEngine().then(setDiag)}>{t.diagnose}</button>
+      {diag && (
+        <pre style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontSize: 12, background: '#27323d', padding: 10, borderRadius: 8 }}>
+          {diag.join('\n')}
+        </pre>
+      )}
       {state === 'error' && (
         <p role="alert">
           {t.error}
