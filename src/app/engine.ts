@@ -1,12 +1,16 @@
-import { browserWorkerFactory, createEnginePool, type EnginePool } from '../core/engine/enginePool';
+import { createEnginePool, type EnginePool } from '../core/engine/enginePool';
+import type { WorkerFactory, WorkerLike } from '../core/engine/engineClient';
+import { engineWorkerUrl } from './engineLoader';
 
-/** Percorso relativo alla base di Vite, così funziona anche sotto /nome-repo/. */
-export const ENGINE_URL = `${import.meta.env.BASE_URL}engine/stockfish-19-lite-single.js`;
+export { ENGINE_URL } from './engineLoader';
+
+/** Il worker parte da qui; il wasm scaricato da `prepareEngine` arriva dalla cache. */
+const workerFactory: WorkerFactory = () => new Worker(engineWorkerUrl()) as unknown as WorkerLike;
 
 let pool: EnginePool | null = null;
 
 /** Un solo paio di motori per tutta l'app, creato al primo uso. */
 export function getEnginePool(): EnginePool {
-  pool ??= createEnginePool(browserWorkerFactory(ENGINE_URL));
+  pool ??= createEnginePool(workerFactory);
   return pool;
 }

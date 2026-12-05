@@ -8,6 +8,7 @@ import { humanDelayMs } from '../core/bot/chooseMove';
 import { createRng } from '../core/bot/rng';
 import { clearCurrentGame, loadCurrentGame, saveCurrentGame, type SavedGame } from '../core/storage/db';
 import { getEnginePool } from '../app/engine';
+import { prepareEngine } from '../app/engineLoader';
 import type { Color } from '../core/engine/uci';
 
 /** Elo di partenza del giocatore (la stima vera arriva in fase 4). */
@@ -97,6 +98,7 @@ export const useGameStore = create<GameState>((set, get) => {
     void (async () => {
       try {
         const started = Date.now();
+        await prepareEngine();
         await bot.init();
         bot.configure(uciOptionsFor(profile));
         const limit = searchLimitFor(profile);

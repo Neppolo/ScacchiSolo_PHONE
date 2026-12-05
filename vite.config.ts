@@ -30,8 +30,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Il motore (js + wasm, circa 1,9 MB) va in cache: così l'app funziona offline.
-        globPatterns: ['**/*.{js,css,html,wasm,png,svg,webmanifest}'],
+        // Il file wasm (1,9 MB) non è qui: lo scarica e lo salva engineLoader.ts, con nuovi tentativi se la rete è debole.
+        globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallback: `${base}index.html`,
       },
