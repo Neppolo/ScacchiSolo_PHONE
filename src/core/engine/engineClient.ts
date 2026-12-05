@@ -40,8 +40,10 @@ export interface EngineClientConfig {
   createWorker: WorkerFactory;
   /** Opzioni impostate a ogni avvio del worker. */
   options?: EngineOption[];
-  /** Attesa massima per uciok / readyok. Default 5000 ms. */
+  /** Attesa massima per readyok e simili. Default 5000 ms. */
   requestTimeoutMs?: number;
+  /** Attesa massima per il primo avvio (scaricare e compilare il wasm sul telefono). Default = requestTimeoutMs. */
+  initTimeoutMs?: number;
   /** Silenzio massimo di una ricerca prima di ricreare il worker. 0 = mai. Default 30000 ms. */
   jobTimeoutMs?: number;
 }
@@ -81,6 +83,13 @@ const goCommand = (opts: SearchOptions): string => {
   return 'go depth 12';
 };
 
+/** Testo leggibile di un errore del worker (ErrorEvent o altro). */
+const describeError = (event: unknown): string => {
+  const e = event as { message?: string; filename?: string; lineno?: number } | null;
+  if (e?.message) return `${e.message}${e.filename ? ` (${e.filename}:${e.lineno ?? 0})` : ''}`;
+  return 'errore del worker (file del motore non caricato?)';
+};
+
 const sideToMove = (fen: string): Color => (fen.split(' ')[1] === 'b' ? 'b' : 'w');
 
 /**
@@ -93,6 +102,9 @@ export class EngineClient {
   private readonly createWorker: WorkerFactory;
   private readonly baseOptions: EngineOption[];
   private readonly requestTimeoutMs: number;
+  private readonly initTimeoutMs: number;
+  /** Ultimo errore del worker o dell'avvio, per mostrarlo a chi prova l'app. */
+  lastError: string | null = null;
   private readonly jobTimeoutMs: number;
 
   private worker: WorkerLike | null = null;
@@ -108,6 +120,7 @@ export class EngineClient {
     this.createWorker = config.createWorker;
     this.baseOptions = config.options ?? DEFAULT_OPTIONS;
     this.requestTimeoutMs = config.requestTimeoutMs ?? 5000;
+    this.initTimeoutMs = config.initTimeoutMs ?? this.requestTimeoutMs;
     this.jobTimeoutMs = config.jobTimeoutMs ?? 30000;
   }
 
@@ -176,9 +189,10 @@ export class EngineClient {
 
   private async start(): Promise<void> {
     this.spawn();
-    await this.request('uci', 'uciok');
+    await this.request('uci', 'uciok', this.initTimeoutMs);
     for (const o of this.baseOptions) this.post(setOption(o));
-    await this.request('isready', 'readyok');
+    await this.request('isready', 'readyok', this.initTimeoutMs);
+    this.lastError = null;
     this.multipvSet = 1;
     this.initialized = true;
     this.pump();
@@ -190,8 +204,9 @@ export class EngineClient {
       if (worker !== this.worker) return;
       if (typeof event.data === 'string') this.onData(event.data);
     };
-    worker.onerror = () => {
+    worker.onerror = (event) => {
       if (worker !== this.worker) return;
+      this.lastError = describeError(event);
       void this.recover();
     };
     this.worker = worker;
@@ -201,7 +216,7 @@ export class EngineClient {
     this.worker?.postMessage(message);
   }
 
-  private request(command: string, until: string): Promise<void> {
+  private request(command: string, until: string, timeoutMs = this.requestTimeoutMs): Promise<void> {
     return new Promise<void>((resolve, reject) => {
       const waiter: Waiter = {
         until,
@@ -216,8 +231,9 @@ export class EngineClient {
       };
       const timer = setTimeout(() => {
         this.waiters = this.waiters.filter((w) => w !== waiter);
-        reject(new Error(`Il motore non ha risposto (${until})`));
-      }, this.requestTimeoutMs);
+        const detail = this.lastError ? `: ${this.lastError}` : '';
+        reject(new Error(`Il motore non ha risposto (${until}, ${timeoutMs} ms)${detail}`));
+      }, timeoutMs);
       this.waiters.push(waiter);
       this.post(command);
     });

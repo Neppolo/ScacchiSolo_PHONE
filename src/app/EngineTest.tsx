@@ -7,6 +7,7 @@ const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 /** Pagina di prova (fase 0): mostra la bestmove calcolata dal motore sul telefono. */
 export function EngineTest() {
   const [state, setState] = useState<'idle' | 'busy' | 'error'>('idle');
+  const [detail, setDetail] = useState('');
   const [out, setOut] = useState<{ best: string; score: string; depth: number } | null>(null);
   const t = it.engineTest;
 
@@ -20,7 +21,8 @@ export function EngineTest() {
       const score = !line ? '?' : 'mate' in line.score ? `matto in ${line.score.mate}` : `${line.score.cp} cp`;
       setOut({ best: res.best ?? '—', score, depth: line?.depth ?? 0 });
       setState('idle');
-    } catch {
+    } catch (error) {
+      setDetail(error instanceof Error ? error.message : String(error));
       setState('error');
     }
   };
@@ -32,7 +34,12 @@ export function EngineTest() {
       <button className="primary" onClick={run} disabled={state === 'busy'}>
         {state === 'busy' ? t.thinking : t.run}
       </button>
-      {state === 'error' && <p role="alert">{t.error}</p>}
+      {state === 'error' && (
+        <p role="alert">
+          {t.error}
+          <small style={{ display: 'block', opacity: 0.8, wordBreak: 'break-word' }}>{detail}</small>
+        </p>
+      )}
       {out && (
         <dl>
           <dt>{t.result}</dt>

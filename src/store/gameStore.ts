@@ -33,6 +33,7 @@ interface GameState {
   botThinking: boolean;
   resigned: Outcome | null;
   engineError: boolean;
+  engineErrorDetail: string;
 
   loadSaved(): Promise<void>;
   selectBot(id: string): void;
@@ -124,7 +125,7 @@ export const useGameStore = create<GameState>((set, get) => {
         persist();
       } catch (error) {
         if (token !== botToken || error instanceof CancelledError) return;
-        set({ botThinking: false, engineError: true });
+        set({ botThinking: false, engineError: true, engineErrorDetail: error instanceof Error ? error.message : String(error) });
       }
     })();
   };
@@ -147,6 +148,7 @@ export const useGameStore = create<GameState>((set, get) => {
     botThinking: false,
     resigned: null,
     engineError: false,
+    engineErrorDetail: '',
 
     async loadSaved() {
       const saved = await loadCurrentGame();

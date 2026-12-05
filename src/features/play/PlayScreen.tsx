@@ -87,6 +87,9 @@ export function PlayScreen() {
           )}
         </span>
       </div>
+      {s.engineError && s.engineErrorDetail && (
+        <small style={{ opacity: 0.7, wordBreak: 'break-word' }}>{s.engineErrorDetail}</small>
+      )}
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
         <button onClick={s.undo} disabled={!canUndo(s)}>{t.undo}</button>

@@ -3,6 +3,9 @@ import { EngineClient, type WorkerFactory, type WorkerLike } from './engineClien
 /** Priorità sul motore analisi: coach dal vivo > suggerimento > revisione in background. */
 export const PRIORITY = { coach: 3, hint: 2, review: 1 } as const;
 
+/** Primo avvio: il telefono deve scaricare e compilare circa 1,9 MB di wasm. */
+const INIT_TIMEOUT_MS = 40000;
+
 export interface EnginePool {
   /** Gioca indebolito: serve al bot. */
   bot: EngineClient;
@@ -13,8 +16,8 @@ export interface EnginePool {
 }
 
 export function createEnginePool(createWorker: WorkerFactory): EnginePool {
-  const bot = new EngineClient({ createWorker });
-  const analysis = new EngineClient({ createWorker });
+  const bot = new EngineClient({ createWorker, initTimeoutMs: INIT_TIMEOUT_MS });
+  const analysis = new EngineClient({ createWorker, initTimeoutMs: INIT_TIMEOUT_MS });
   return {
     bot,
     analysis,
