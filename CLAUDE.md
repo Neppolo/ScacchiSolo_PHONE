@@ -5,25 +5,19 @@ App di scacchi per un solo giocatore (PWA, da usare dal telefono). Architettura 
 
 ## Stato
 
-Fatto, senza dipendenze esterne, con test (53 test, `npm test`; `npm run typecheck`):
+Fatto (67 test con Vitest: `npm test`; `npm run typecheck`; `npm run build`):
 
-- `src/core/engine/uci.ts`: lettura righe UCI, punteggio sempre dal punto di vista del Bianco
-- `src/core/engine/engineClient.ts` + `enginePool.ts`: client del worker con coda per priorità, ricreazione
-  del worker se tace, due motori (bot e analisi). Provato con un worker finto; non ancora con Stockfish vero.
-- `src/core/chess/openings.ts`: elenco aperture, mosse "di libro" e nome (sequenze UCI)
-- `src/core/analysis/`: `winChance`, `accuracy`, `classify`, `constants` (soglie in un solo file)
-- `src/core/bot/`: `rng` (con seme), `profiles` (14 bot), `strength`, `chooseMove`
-- `src/core/rating/playerElo.ts`
+- Fase 0: Vite + React + TypeScript, PWA (`vite-plugin-pwa`), workflow GitHub Pages (`.github/workflows/deploy.yml`),
+  Stockfish 19 lite single-threaded in `public/engine/`. Pagina di prova del motore: indirizzo con `#prova`.
+  `engineClient` collaudato con Stockfish vero (righe `info` con multipv e matto lette correttamente).
+- Fase 1: partita contro Il Custode (1400, fisso), tocco e trascinamento, promozione, fine partita, annulla,
+  gira, abbandona, salvataggio della partita in corso in IndexedDB (`core/storage/db.ts`) e "Riprendi".
+- Fase 2: Home con la scala dei 14 bot per fasce (consigliato = più vicino a 800 Elo, finché non c'è l'Elo stimato),
+  `core/bot/selectMove.ts` (scelta mossa per ogni profilo, varietà d'apertura, seme), attesa umana.
+- `core/`: `uci`, `engineClient`, `enginePool`, `openings`, `analysis/*`, `bot/*`, `rating/playerElo`, `chess/game.ts`
 
-Da fare, in ordine (servono pacchetti e rete):
-
-1. Fase 0: Vite + React + TypeScript, `vite-plugin-pwa`, GitHub Pages, `chess.js`, `zustand`, `idb`,
-   `react-chessboard`, `stockfish` (file lite single-threaded in `public/engine/`)
-2. Fasi 1-6 come da documento. Mancano ancora `game.ts` e `material.ts` (servono chess.js),
-   `explain.ts`, `reviewRunner.ts`, `db.ts` (servono idb o IndexedDB reale), store, interfaccia, PWA.
-   Quando si passa a Vitest, migrare gli import da `node:test` e lo script `test`.
-3. Primo collaudo vero: far girare `engineClient` con il file `stockfish-19-lite-single.js` e verificare
-   le righe `info` reali (formato multipv, mate) prima di costruirci sopra la partita.
+Da fare, in ordine: fase 3 (coach dal vivo), fase 4 (revisione e storico), fase 5, fase 6. Mancano `material.ts`, `explain.ts`,
+`reviewRunner.ts`, stile e suoni. Il pacchetto `tsx` non serve più (test con Vitest).
 
 ## Regole
 
