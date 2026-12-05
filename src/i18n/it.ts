@@ -15,6 +15,12 @@ export const it = {
 };
 
 export const itGame = {
+  engine: {
+    loading: (percent: number, attempt: number) =>
+      `Scarico il motore… ${percent}%${attempt > 1 ? ` (tentativo ${attempt})` : ''}`,
+    failed: 'Non riesco a scaricare il motore: la connessione è troppo debole.',
+    retry: 'Riprova',
+  },
   home: {
     play: 'Gioca',
     colorTitle: 'Con che colore giochi?',

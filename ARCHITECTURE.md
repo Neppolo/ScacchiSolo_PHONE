@@ -98,6 +98,8 @@ public/engine/             stockfish-19-lite-single.js e .wasm, COPYING.txt (GPL
 
 Nota di fase 1: finché non c'è il router, `App.tsx` sceglie la schermata dallo store (`screen`); l'indirizzo con `#prova` apre la pagina di prova del motore. La base di Vite è `/ScacchiSolo_PHONE/` (cambia con `VITE_BASE`). Il bot si sceglie nella Home (`botId` nello store, salvato con la partita); i bot nativi chiedono 3 linee nelle prime 6 mosse per la varietà d'apertura.
 
+Caricamento del motore (rete debole): `app/engineLoader.ts` scarica il wasm con tentativi ripetuti e avanzamento e lo salva nella Cache API (`scacchi-engine-v1`); il worker parte da `public/engine/engine-worker.js`, che dà il wasm a Stockfish da quella cache. Il wasm non è nel precache del service worker, per non scaricarlo due volte.
+
 Regole di dipendenza: `features` usa `core`, `ui` e `store`; `core` non importa mai da `features`, `ui` o `store`. Ogni file sotto `core/analysis` e `core/bot` ha un file di test accanto.
 
 ## Motore

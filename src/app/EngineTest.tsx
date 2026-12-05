@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { it } from '../i18n/it';
 import { getEnginePool } from './engine';
 import { diagnoseEngine } from './diagnose';
+import { prepareEngine } from './engineLoader';
+import { EngineStatus } from './EngineStatus';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -17,6 +19,7 @@ export function EngineTest() {
     setState('busy');
     try {
       const engine = getEnginePool().analysis;
+      await prepareEngine();
       await engine.init();
       const res = await engine.search(START, { depth: 12 });
       const line = res.lines[0];
@@ -33,6 +36,7 @@ export function EngineTest() {
     <main style={{ padding: 20, maxWidth: 480, margin: '0 auto' }}>
       <h1>{it.appName}</h1>
       <h2>{t.title}</h2>
+      <EngineStatus />
       <button className="primary" onClick={run} disabled={state === 'busy'}>
         {state === 'busy' ? t.thinking : t.run}
       </button>

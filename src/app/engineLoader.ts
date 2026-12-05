@@ -1,0 +1,140 @@
+import { useSyncExternalStore } from 'react';
+/** Percorso relativo alla base di Vite, così funziona anche sotto /nome-repo/. */
+export const ENGINE_URL = `${import.meta.env.BASE_URL}engine/stockfish-19-lite-single.js`;
+
+/**
+ * Scarica il file wasm del motore con tentativi ripetuti e avanzamento, e lo tiene nella cache del browser.
+ * Con una connessione debole il caricamento "silenzioso" del worker fallisce senza dire nulla:
+ * qui lo facciamo noi, lo salviamo in cache e `public/engine/engine-worker.js` lo dà a Stockfish da lì.
+ */
+
+const CACHE_NAME = 'scacchi-engine-v1';
+const WASM_URL = ENGINE_URL.replace(/\.js$/, '.wasm');
+const MAX_ATTEMPTS = 8;
+/** Se per tanto tempo non arrivano byte, si riprova. */
+const STALL_MS = 15000;
+
+export interface LoaderState {
+  status: 'idle' | 'loading' | 'ready' | 'error';
+  /** 0..1, solo durante il download. */
+  progress: number;
+  attempt: number;
+  error: string;
+}
+
+let state: LoaderState = { status: 'idle', progress: 0, attempt: 0, error: '' };
+let ready = false;
+let pending: Promise<string> | null = null;
+const listeners = new Set<() => void>();
+
+const setState = (patch: Partial<LoaderState>) => {
+  state = { ...state, ...patch };
+  listeners.forEach((l) => l());
+};
+
+/** Il worker passa da `engine-worker.js`, che dà a Stockfish il wasm già scaricato e messo in cache. */
+export function engineWorkerUrl(): string {
+  return ENGINE_URL.replace('stockfish-19-lite-single.js', 'engine-worker.js');
+}
+
+async function download(onProgress: (p: number) => void): Promise<ArrayBuffer> {
+  const controller = new AbortController();
+  let timer = setTimeout(() => controller.abort(), STALL_MS);
+  const bump = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => controller.abort(), STALL_MS);
+  };
+  try {
+    const res = await fetch(WASM_URL, { signal: controller.signal, credentials: 'same-origin' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const total = Number(res.headers.get('content-length')) || 0;
+    if (!res.body) return await res.arrayBuffer();
+    const reader = res.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let got = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      got += value.length;
+      bump();
+      if (total) onProgress(Math.min(1, got / total));
+    }
+    const out = new Uint8Array(got);
+    let off = 0;
+    for (const c of chunks) {
+      out.set(c, off);
+      off += c.length;
+    }
+    if (total && got !== total) throw new Error(`file incompleto (${got}/${total})`);
+    return out.buffer;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fromCache(): Promise<ArrayBuffer | null> {
+  try {
+    const hit = await (await caches.open(CACHE_NAME)).match(WASM_URL);
+    return hit ? await hit.arrayBuffer() : null;
+  } catch {
+    return null;
+  }
+}
+
+async function toCache(data: ArrayBuffer): Promise<void> {
+  try {
+    await (await caches.open(CACHE_NAME)).put(
+      WASM_URL,
+      new Response(data, { headers: { 'content-type': 'application/wasm' } }),
+    );
+  } catch {
+    // cache piena o non disponibile: si riscaricherà la prossima volta
+  }
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Prepara il motore. Si può chiamare quante volte si vuole: il lavoro si fa una volta sola. */
+export function prepareEngine(): Promise<string> {
+  if (ready) return Promise.resolve(engineWorkerUrl());
+  if (pending) return pending;
+  pending = (async () => {
+    setState({ status: 'loading', progress: 0, attempt: 0, error: '' });
+    let data = await fromCache();
+    let lastError = '';
+    for (let attempt = 1; !data && attempt <= MAX_ATTEMPTS; attempt++) {
+      setState({ attempt, progress: 0 });
+      try {
+        data = await download((progress) => setState({ progress }));
+        // Il file deve almeno compilare, prima di salvarlo.
+        await WebAssembly.compile(data);
+        void toCache(data);
+      } catch (e) {
+        data = null;
+        lastError = e instanceof Error ? e.message : String(e);
+        await sleep(Math.min(1000 * attempt, 5000));
+      }
+    }
+    if (!data) {
+      setState({ status: 'error', error: lastError || 'download non riuscito' });
+      throw new Error(`Download del motore non riuscito: ${lastError}`);
+    }
+    ready = true;
+    setState({ status: 'ready', progress: 1 });
+    return engineWorkerUrl();
+  })().finally(() => {
+    pending = null;
+  });
+  return pending;
+}
+
+export function useEngineLoader(): LoaderState {
+  return useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    () => state,
+  );
+}
