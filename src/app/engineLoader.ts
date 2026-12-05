@@ -147,6 +147,24 @@ export function prepareEngine(): Promise<string> {
   return pending;
 }
 
+/** Indirizzo del file wasm, da scaricare a mano con il gestore di download del telefono. */
+export const WASM_DOWNLOAD_URL = WASM_URL;
+
+/** Carica il wasm da un file scelto a mano (scaricato con il browser, che sa riprendere i download). */
+export async function importEngineFile(file: File): Promise<void> {
+  const data = await file.arrayBuffer();
+  try {
+    await WebAssembly.compile(data);
+  } catch {
+    throw new Error('Il file non è valido o è incompleto');
+  }
+  await toCache(data);
+  chunks = [];
+  got = 0;
+  ready = true;
+  setState({ status: 'ready', progress: 1, error: '' });
+}
+
 export function useEngineLoader(): LoaderState {
   return useSyncExternalStore(
     (cb) => {
