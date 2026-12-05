@@ -10,6 +10,7 @@ export const it = {
     score: 'Valutazione',
     depth: 'Profondità',
     error: 'Il motore non risponde',
+    diagnose: 'Diagnosi',
   },
 };
 
