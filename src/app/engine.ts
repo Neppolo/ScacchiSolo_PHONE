@@ -1,6 +1,8 @@
 import { createEnginePool, type EnginePool } from '../core/engine/enginePool';
 import type { WorkerFactory, WorkerLike } from '../core/engine/engineClient';
 import { engineWorkerUrl } from './engineLoader';
+import { PositionAnalyzer } from '../core/analysis/analyzer';
+import { getCachedEval, putCachedEval } from '../core/storage/db';
 
 export { ENGINE_URL } from './engineLoader';
 
@@ -13,4 +15,12 @@ let pool: EnginePool | null = null;
 export function getEnginePool(): EnginePool {
   pool ??= createEnginePool(workerFactory);
   return pool;
+}
+
+let analyzer: PositionAnalyzer | null = null;
+
+/** Analizzatore unico dell'app: ogni posizione si analizza una volta sola, con cache su disco. */
+export function getAnalyzer(): PositionAnalyzer {
+  analyzer ??= new PositionAnalyzer(getEnginePool().analysis, { get: getCachedEval, put: putCachedEval });
+  return analyzer;
 }

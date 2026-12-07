@@ -1,6 +1,16 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Chessboard } from 'react-chessboard';
 import type { Color } from '../core/engine/uci';
+import { itCoach } from '../i18n/it';
+import type { Category } from '../core/analysis/classify';
+import { themeById } from './themes';
+import { useSettings } from '../store/settingsStore';
+
+export interface BoardArrow {
+  from: string;
+  to: string;
+  color: string;
+}
 
 interface BoardProps {
   fen: string;
@@ -12,14 +22,18 @@ interface BoardProps {
   onMove: (from: string, to: string) => boolean;
   lastMove: { from: string; to: string } | null;
   checkSquare: string | null;
+  arrows?: BoardArrow[];
+  /** Icona della categoria sull'angolo di una casella. */
+  badge?: { square: string; category: Category } | null;
 }
 
-const LIGHT = '#f0d9b5';
-const DARK = '#b58863';
+export const ARROW_GREEN = 'rgba(40, 170, 90, 0.85)';
+export const ARROW_RED = 'rgba(220, 50, 50, 0.8)';
 
 /** Scacchiera con tocco (pezzo, poi casella) e trascinamento. */
-export function Board({ fen, orientation, movableColor, targetsFrom, onMove, lastMove, checkSquare }: BoardProps) {
+export function Board({ fen, orientation, movableColor, targetsFrom, onMove, lastMove, checkSquare, arrows = [], badge = null }: BoardProps) {
   const [selected, setSelected] = useState<string | null>(null);
+  const theme = themeById(useSettings((s) => s.theme));
 
   // Ogni nuova posizione azzera la selezione.
   useEffect(() => setSelected(null), [fen]);
@@ -41,6 +55,7 @@ export function Board({ fen, orientation, movableColor, targetsFrom, onMove, las
   }
 
   const ownPiece = (pieceType: string | undefined) => !!movableColor && pieceType?.[0] === movableColor;
+  const cat = badge ? itCoach.categories[badge.category] : null;
 
   return (
     <div style={{ width: '100%', aspectRatio: '1', touchAction: 'none' }} data-testid="board">
@@ -51,9 +66,40 @@ export function Board({ fen, orientation, movableColor, targetsFrom, onMove, las
           allowDragging: movableColor !== null,
           allowDrawingArrows: false,
           animationDurationInMs: 150,
-          lightSquareStyle: { backgroundColor: LIGHT },
-          darkSquareStyle: { backgroundColor: DARK },
+          lightSquareStyle: { backgroundColor: theme.light },
+          darkSquareStyle: { backgroundColor: theme.dark },
           squareStyles,
+          arrows: arrows.map((a) => ({ startSquare: a.from, endSquare: a.to, color: a.color })),
+          squareRenderer: ({ square, children }) => (
+            <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+              {children}
+              {badge && cat && square === badge.square && (
+                <span
+                  data-testid="badge"
+                  aria-label={cat.label}
+                  style={{
+                    position: 'absolute',
+                    top: -2,
+                    right: -2,
+                    minWidth: '36%',
+                    height: '36%',
+                    borderRadius: 999,
+                    background: cat.color,
+                    color: '#fff',
+                    fontSize: 'min(3.4vw, 15px)',
+                    fontWeight: 800,
+                    display: 'grid',
+                    placeItems: 'center',
+                    zIndex: 20,
+                    boxShadow: '0 1px 3px rgba(0,0,0,.5)',
+                    pointerEvents: 'none',
+                  }}
+                >
+                  {cat.symbol}
+                </span>
+              )}
+            </div>
+          ),
           canDragPiece: ({ piece }) => ownPiece(piece.pieceType),
           onPieceDrag: ({ square }) => setSelected(square),
           onPieceDrop: ({ sourceSquare, targetSquare }) => {

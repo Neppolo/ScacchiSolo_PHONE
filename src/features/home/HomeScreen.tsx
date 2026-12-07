@@ -1,14 +1,16 @@
 import { useEffect } from 'react';
 import { itGame, it } from '../../i18n/it';
 import { BOT_PROFILES, bandOf, recommendedBot, type Band } from '../../core/bot/profiles';
-import { START_PLAYER_ELO, useGameStore } from '../../store/gameStore';
+import { useGameStore } from '../../store/gameStore';
+import { useProfile } from '../../store/profileStore';
 
 const BANDS: Band[] = ['Principiante', 'Intermedio', 'Avanzato', 'Esperto'];
 
 export function HomeScreen() {
   const { saved, loaded, loadSaved, start, resume, botId, selectBot } = useGameStore();
   const t = itGame.home;
-  const recommended = recommendedBot(START_PLAYER_ELO).id;
+  const { elo, games } = useProfile();
+  const recommended = recommendedBot(elo).id;
 
   useEffect(() => {
     void loadSaved();
@@ -17,6 +19,7 @@ export function HomeScreen() {
   return (
     <main style={{ padding: 20, maxWidth: 480, margin: '0 auto', display: 'grid', gap: 16 }}>
       <h1 style={{ margin: '12px 0 0' }}>{it.appName}</h1>
+      <p style={{ margin: 0, opacity: 0.8 }} data-testid="elo">{t.yourElo(elo, games)}</p>
 
       {loaded && saved && (
         <button className="primary" style={{ minHeight: 64, fontSize: 18 }} onClick={resume}>
