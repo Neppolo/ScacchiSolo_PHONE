@@ -5,7 +5,7 @@ App di scacchi per un solo giocatore (PWA, da usare dal telefono). Architettura 
 
 ## Stato
 
-Fatto (95 test con Vitest: `npm test`; `npm run typecheck`; `npm run build`):
+Fatto (89 test con Vitest: `npm test`; `npm run typecheck`; `npm run build`):
 
 - Fase 0: Vite + React + TypeScript, PWA (`vite-plugin-pwa`), workflow GitHub Pages (`.github/workflows/deploy.yml`),
   Stockfish 19 lite single-threaded in `public/engine/`. Pagina di prova del motore: indirizzo con `#prova`.
