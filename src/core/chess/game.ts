@@ -32,7 +32,12 @@ const infoOf = (m: Move): MoveInfo => ({
 
 /** Wrapper di chess.js: la partita è sempre una lista di mosse UCI a partire dalla posizione iniziale. */
 export class Game {
-  private chess = new Chess();
+  private chess: Chess;
+
+  /** Partita nuova, oppure da una posizione (per "Riprova da qui"). */
+  constructor(fen?: string) {
+    this.chess = new Chess(fen);
+  }
 
   /** Ricostruisce una partita da mosse UCI. Lancia un errore se una mossa non è legale. */
   static fromUci(moves: readonly string[]): Game {
@@ -145,4 +150,42 @@ export class Game {
 /** Esito per abbandono di `loser`. */
 export function resignation(loser: Color): Outcome {
   return { result: loser === 'w' ? '0-1' : '1-0', termination: 'abbandono' };
+}
+
+/** Posizioni (fen) e mosse SAN di una partita: `fens[i]` è la posizione dopo `i` semimosse. */
+export function replay(uciMoves: readonly string[]): { fens: string[]; sans: string[] } {
+  const chess = new Chess();
+  const fens = [chess.fen()];
+  const sans: string[] = [];
+  for (const uci of uciMoves) {
+    const m = chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.slice(4, 5) || undefined });
+    sans.push(m.san);
+    fens.push(chess.fen());
+  }
+  return { fens, sans };
+}
+
+export interface PgnMeta {
+  white: string;
+  black: string;
+  date: Date;
+  result: Outcome['result'] | '*';
+  event?: string;
+}
+
+/** PGN completo della partita, con le intestazioni standard. */
+export function buildPgn(uciMoves: readonly string[], meta: PgnMeta): string {
+  const chess = new Chess();
+  for (const uci of uciMoves) {
+    chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.slice(4, 5) || undefined });
+  }
+  const d = meta.date;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  chess.setHeader('Event', meta.event ?? 'Scacchi Solo');
+  chess.setHeader('Site', 'Scacchi Solo');
+  chess.setHeader('Date', `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`);
+  chess.setHeader('White', meta.white);
+  chess.setHeader('Black', meta.black);
+  chess.setHeader('Result', meta.result);
+  return chess.pgn();
 }

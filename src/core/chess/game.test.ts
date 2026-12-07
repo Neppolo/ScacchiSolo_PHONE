@@ -68,3 +68,14 @@ test('mosse legali per il bot e re sotto scacco', () => {
   assert.equal(g.kingSquare('b'), 'e8');
   assert.ok(g.legalMoves().some((m) => m.uci === 'g7g6' && !m.isCapture));
 });
+
+test('replay e PGN', async () => {
+  const { replay, buildPgn } = await import('./game');
+  const r = replay(['e2e4', 'e7e5', 'g1f3']);
+  assert.equal(r.fens.length, 4);
+  assert.deepEqual(r.sans, ['e4', 'e5', 'Nf3']);
+  const pgn = buildPgn(['e2e4', 'e7e5'], { white: 'Tu', black: 'Il Custode', date: new Date(2026, 11, 5), result: '1-0' });
+  assert.match(pgn, /\[White "Tu"\]/);
+  assert.match(pgn, /\[Date "2026.12.05"\]/);
+  assert.match(pgn, /1\. e4 e5/);
+});

@@ -5,3 +5,5 @@ body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-are
 button { font: inherit; min-height: 44px; min-width: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: #3e4c59; color: inherit; }
 button.primary { background: #2f9e6e; font-weight: 600; }
 button:disabled { opacity: .45; }
+.btnrow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.btnrow button { padding: 0 4px; font-size: 14px; min-width: 0; }

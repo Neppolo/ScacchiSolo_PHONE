@@ -51,7 +51,7 @@ src/
   core/
     chess/
       game.ts              wrapper di chess.js: mossa, annulla, FEN, PGN, esito   [FATTO]
-      material.ts          conteggio materiale, pezzi in presa
+      material.ts          conteggio materiale e catture lungo una variante        [FATTO]
       openings.ts          riconoscimento apertura e mosse "di libro"             [FATTO]
     engine/
       uci.ts               parsing righe UCI (info, bestmove, score cp/mate)        [FATTO]
@@ -67,9 +67,12 @@ src/
       winChance.ts         da centipedoni/matto a probabilità di vittoria           [FATTO]
       classify.ts          categoria della mossa                                    [FATTO]
       constants.ts         soglie e costanti del coach                              [FATTO]
-      explain.ts           frase di spiegazione in italiano
+      explain.ts           frase di spiegazione in italiano (regole 1-5)           [FATTO]
+      review.ts            giudizio di una mossa (usa classify + explain)          [FATTO]
+      analyzer.ts          analisi per posizione con cache, una sola volta         [FATTO]
+      san.ts               notazione italiana (R D T A C)                          [FATTO]
       accuracy.ts          precisione per mossa e per partita                       [FATTO]
-      reviewRunner.ts      analisi completa di una partita con avanzamento
+      reviewRunner.ts      analisi completa di una partita con avanzamento        [FATTO]
     rating/
       playerElo.ts         Elo stimato del giocatore                                [FATTO]
     storage/
@@ -99,6 +102,8 @@ public/engine/             stockfish-19-lite-single.js e .wasm, COPYING.txt (GPL
 Nota di fase 1: finché non c'è il router, `App.tsx` sceglie la schermata dallo store (`screen`); l'indirizzo con `#prova` apre la pagina di prova del motore. La base di Vite è `/ScacchiSolo_PHONE/` (cambia con `VITE_BASE`). Il bot si sceglie nella Home (`botId` nello store, salvato con la partita); i bot nativi chiedono 3 linee nelle prime 6 mosse per la varietà d'apertura.
 
 Caricamento del motore (rete debole): `app/engineLoader.ts` scarica il wasm con tentativi ripetuti e avanzamento e lo salva nella Cache API (`scacchi-engine-v1`); il worker parte da `public/engine/engine-worker.js`, che dà il wasm a Stockfish da quella cache. Il wasm non è nel precache del service worker, per non scaricarlo due volte.
+
+Coach e revisione (fasi 3-4): `gameStore` chiede a `PositionAnalyzer` l'analisi di ogni posizione (400 ms, 2 linee, priorità coach) e giudica ogni mossa con `reviewMove`; l'analisi della posizione dopo la mossa N è il "prima" della mossa N+1. A partita finita il record (mosse con giudizi, PGN, precisione, Elo prima/dopo) va in IndexedDB (`games`); la schermata Revisione completa con `runReview` le mosse non ancora giudicate (profondità 12/14/18 secondo le impostazioni) e si ferma quando l'app non è visibile. Cache `engineCache`: chiave = fen (si tiene l'analisi più profonda), massimo 5.000 voci. Schema IndexedDB alla versione 2 (la chiave della cache è la fen). "Riprova" e Annulla segnano la partita come "con aiuti": non conta per l'Elo. Il bot consigliato segue l'Elo stimato salvato in `meta`. Schermate: `navStore` (home, storico, impostazioni, revisione) più `screen` di `gameStore` (partita).
 
 Regole di dipendenza: `features` usa `core`, `ui` e `store`; `core` non importa mai da `features`, `ui` o `store`. Ogni file sotto `core/analysis` e `core/bot` ha un file di test accanto.
 
@@ -290,14 +295,14 @@ Scacchiera, mosse con tocco e trascinamento, promozione, fine partita, avversari
 - [ ] Test: con lo stesso seme `chooseMove` restituisce sempre la stessa mossa
 - [ ] Il bot da 400 lascia pezzi in presa in modo evidente, quello da 2800 non regala nulla
 
-### Fase 3 – Coach dal vivo
+### Fase 3 – Coach dal vivo  (fatta)
 
 `winChance.ts`, `classify.ts`, `explain.ts` (regole 1, 2 e 5), icone e frecce sulla scacchiera, modalità coach, Suggerimento, Riprova.
 
 - [ ] Test con posizioni FEN fisse per ogni categoria da Migliore a Svista
 - [ ] Sul telefono il giudizio compare entro 1 secondo dalla mossa
 
-### Fase 4 – Revisione e storico
+### Fase 4 – Revisione e storico  (fatta)
 
 `reviewRunner.ts` con avanzamento, precisione, grafico, Momenti chiave, Riprova da qui, schermata Storico, esportazione PGN, Elo stimato.
 

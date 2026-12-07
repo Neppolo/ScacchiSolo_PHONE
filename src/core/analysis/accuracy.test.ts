@@ -40,3 +40,18 @@ test('una mossa a 0% non provoca divisione per zero', () => {
   const game = gameAccuracy([0, 0]);
   assert.ok(game !== null && Number.isFinite(game));
 });
+
+test('precisione pesata per volatilità: le mosse in una partita agitata pesano di più', async () => {
+  const { weightedGameAccuracy } = await import('./accuracy');
+  assert.equal(weightedGameAccuracy([], []), null);
+  // Partita piatta: tutte le mosse pesano uguale, quindi il risultato coincide con la media (tutte 80).
+  const flat = Array.from({ length: 20 }, () => 50);
+  const same = weightedGameAccuracy(flat, flat.map((_, i) => ({ ply: i + 1, accuracy: 80 })));
+  assert.ok(Math.abs((same ?? 0) - 80) < 0.001);
+  // Una svista (accuracy bassa) in un momento volatile abbassa di più il punteggio che in un momento calmo.
+  const swing = [...Array.from({ length: 10 }, () => 50), 20, 80, 20, 80, 20, 80, 20, 80, 20, 80];
+  const accs = (badPly: number) => swing.map((_, i) => ({ ply: i + 1, accuracy: i + 1 === badPly ? 10 : 90 }));
+  const calm = weightedGameAccuracy(swing, accs(3)) ?? 0;
+  const wild = weightedGameAccuracy(swing, accs(15)) ?? 0;
+  assert.ok(wild < calm, `${wild} < ${calm}`);
+});
