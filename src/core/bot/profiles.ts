@@ -53,7 +53,7 @@ export const BOT_PROFILES: readonly BotProfile[] = [
   manual('cavallo-curioso', 'Cavallo Curioso', 600, 'Ama i salti, meno le difese.', 3, 8, 0.07, 10),
   manual('alfiere-pigro', 'Alfiere Pigro', 800, 'Vede le diagonali, ma solo quelle vicine.', 4, 6, 0.095, 11.7),
   manual('torre-prudente', 'Torre Prudente', 1000, 'Gioca sicuro, ma ogni tanto regala un pezzo.', 5, 6, 0.06, 9),
-  manual('dama-testarda', 'Dama Testarda', 1200, 'Attacca presto, a volte troppo.', 5, 5, 0.045, 7.5),
+  manual('dama-testarda', 'Dama Testarda', 1200, 'Attacca presto, a volte troppo.', 5, 5, 0.055, 8.5),
   native('il-custode', 'Il Custode', 1400, 'Solido e paziente, punisce le sviste.'),
   native('strega-dei-tranelli', 'Strega dei Tranelli', 1600, 'Prepara piccole trappole tattiche.'),
   native('il-bibliotecario', 'Il Bibliotecario', 1800, 'Conosce le aperture a memoria.'),
