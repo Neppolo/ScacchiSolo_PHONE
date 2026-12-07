@@ -49,11 +49,11 @@ const native = (id: string, name: string, elo: number, tagline: string): BotProf
 
 /** Valori sotto 1320 Elo: punti di partenza da tarare in fase 6. */
 export const BOT_PROFILES: readonly BotProfile[] = [
-  manual('pedina-distratta', 'Pedina Distratta', 400, 'Muove in fretta e si dimentica di difendere.', 2, 8, 0.3, 25),
-  manual('cavallo-curioso', 'Cavallo Curioso', 600, 'Ama i salti, meno le difese.', 3, 8, 0.2, 18),
-  manual('alfiere-pigro', 'Alfiere Pigro', 800, 'Vede le diagonali, ma solo quelle vicine.', 4, 6, 0.12, 13),
-  manual('torre-prudente', 'Torre Prudente', 1000, 'Gioca sicuro, ma ogni tanto regala un pezzo.', 5, 6, 0.07, 9),
-  manual('dama-testarda', 'Dama Testarda', 1200, 'Attacca presto, a volte troppo.', 6, 5, 0.04, 6),
+  manual('pedina-distratta', 'Pedina Distratta', 400, 'Muove in fretta e si dimentica di difendere.', 3, 8, 0.15, 15),
+  manual('cavallo-curioso', 'Cavallo Curioso', 600, 'Ama i salti, meno le difese.', 4, 6, 0.14, 14),
+  manual('alfiere-pigro', 'Alfiere Pigro', 800, 'Vede le diagonali, ma solo quelle vicine.', 4, 6, 0.08, 10),
+  manual('torre-prudente', 'Torre Prudente', 1000, 'Gioca sicuro, ma ogni tanto regala un pezzo.', 5, 6, 0.08, 10),
+  manual('dama-testarda', 'Dama Testarda', 1200, 'Attacca presto, a volte troppo.', 5, 5, 0.04, 7),
   native('il-custode', 'Il Custode', 1400, 'Solido e paziente, punisce le sviste.'),
   native('strega-dei-tranelli', 'Strega dei Tranelli', 1600, 'Prepara piccole trappole tattiche.'),
   native('il-bibliotecario', 'Il Bibliotecario', 1800, 'Conosce le aperture a memoria.'),
