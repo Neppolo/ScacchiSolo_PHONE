@@ -49,7 +49,7 @@ const native = (id: string, name: string, elo: number, tagline: string): BotProf
 
 /** Valori sotto 1320 Elo: punti di partenza da tarare in fase 6. */
 export const BOT_PROFILES: readonly BotProfile[] = [
-  manual('pedina-distratta', 'Pedina Distratta', 400, 'Muove in fretta e si dimentica di difendere.', 2, 8, 0.11, 12),
+  manual('pedina-distratta', 'Pedina Distratta', 400, 'Muove in fretta e si dimentica di difendere.', 2, 8, 0.095, 11),
   manual('cavallo-curioso', 'Cavallo Curioso', 600, 'Ama i salti, meno le difese.', 3, 8, 0.07, 10),
   manual('alfiere-pigro', 'Alfiere Pigro', 800, 'Vede le diagonali, ma solo quelle vicine.', 4, 6, 0.095, 11.7),
   manual('torre-prudente', 'Torre Prudente', 1000, 'Gioca sicuro, ma ogni tanto regala un pezzo.', 5, 6, 0.06, 9),
