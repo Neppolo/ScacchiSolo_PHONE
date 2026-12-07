@@ -143,15 +143,15 @@ La scala va da 400 a piena forza con due metodi: da 1320 in su si usa l'indeboli
 
 | Elo | Metodo | Ricerca | Mossa casuale | Temperatura (punti Win%) |
 | --- | --- | --- | --- | --- |
-| 400 | Manuale | profondità 2, 8 linee | 30% | 25 |
-| 600 | Manuale | profondità 3, 8 linee | 20% | 18 |
-| 800 | Manuale | profondità 4, 6 linee | 12% | 13 |
-| 1000 | Manuale | profondità 5, 6 linee | 7% | 9 |
-| 1200 | Manuale | profondità 6, 5 linee | 4% | 6 |
+| 400 | Manuale | profondità 2, 8 linee | 9,5% | 11 |
+| 600 | Manuale | profondità 3, 8 linee | 7% | 10 |
+| 800 | Manuale | profondità 4, 6 linee | 9,5% | 11,7 |
+| 1000 | Manuale | profondità 5, 6 linee | 6% | 9 |
+| 1200 | Manuale | profondità 5, 5 linee | 5,5% | 8,5 |
 | 1400 … 2800 (passi di 200) | Nativo: `UCI_LimitStrength` + `UCI_Elo` | 500 ms | — | — |
 | Massimo | Piena forza | 1,5 s | — | — |
 
-I numeri sotto 1320 sono valori di partenza: vanno tarati (fase 6). I nomi dei bot sono originali e scritti in `profiles.ts`, con una riga di presentazione ciascuno.
+I numeri sotto 1320 sono stati tarati il 2026-12-07 con `scripts/tune.ts` (fase 6, vedi sotto): non sono più valori di partenza. I nomi dei bot sono originali e scritti in `profiles.ts`, con una riga di presentazione ciascuno.
 
 **Scelta manuale della mossa (sotto 1320):**
 
@@ -316,12 +316,24 @@ Spiegazioni 3 e 4, categorie Grande, Brillante, Occasione persa e Libro, temi, s
 - [ ] In modalità aereo l'app si apre e si gioca una partita con coach
 - [ ] Test per Brillante, Grande e Occasione persa con posizioni note
 
-### Fase 6 – Taratura
+### Fase 6 – Taratura  (fatta per i bot manuali, 2026-12-07)
 
 Script Node per le partite bot contro bot, ritocco di temperatura e mosse casuali sotto 1320, precisione con media pesata per volatilità, revisione delle soglie del coach.
 
-- [ ] Ogni bot batte quello sotto di lui tra il 55% e il 75% delle volte su 100 partite
-- [ ] Le soglie scelte sono annotate in `ARCHITECTURE.md` con la data
+- [x] Ogni bot manuale batte quello sotto di lui tra il 55% e il 75% delle volte su 100 partite (risultati qui sotto)
+- [x] I valori scelti per i bot sono annotati qui con la data. Le soglie del coach non sono state toccate dalla taratura.
+
+**Risultati della taratura dei bot (2026-12-07).** `npx tsx scripts/tune.ts --pairs 400:600,... --games 100 --parallel 4` (Stockfish vero, partite bot contro bot; il bot da 1400 è l'ancora). Percentuale di punti del bot più forte su 100 partite con i valori della tabella sopra:
+
+| Coppia | Più forte | Patte |
+| --- | --- | --- |
+| 400 – 600 | 62,0% | 22 |
+| 600 – 800 | 59,0% | 16 |
+| 800 – 1000 | 69,0% | 8 |
+| 1000 – 1200 | 65,0% | 10 |
+| 1200 – 1400 | 69,0% | 8 |
+
+Tutte nell'intervallo 55–75%. Note: ogni coppia ha 100 partite, quindi l'errore è di circa ±5 punti; i bot nativi (da 1400 in su) non sono stati ricontrollati con partite, si fidano degli Elo di Stockfish; i bot non sono stati ancora provati a mano sul telefono.
 
 ## Rischi, limiti e regole per chi implementa
 

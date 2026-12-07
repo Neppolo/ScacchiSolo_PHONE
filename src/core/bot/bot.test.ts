@@ -119,8 +119,10 @@ test('bot debole sbaglia molto più spesso di bot forte', () => {
   };
   const weak = frequencyOfBest('pedina-distratta');
   const strong = frequencyOfBest('dama-testarda');
-  assert.ok(strong > weak + 0.15, `forte ${strong} debole ${weak}`);
-  assert.ok(strong > 0.75, `forte ${strong}`);
+  // Qui conta solo la parte "mossa casuale + temperatura": nel gioco vero la profondità di ricerca
+  // aggiunge il resto del distacco (valori tarati con scripts/tune.ts il 2026-12-07).
+  assert.ok(strong > weak + 0.05, `forte ${strong} debole ${weak}`);
+  assert.ok(strong > 0.7, `forte ${strong}`);
 });
 
 test('senza linee del motore si ripiega su una mossa legale; senza mosse legali si segnala', () => {
