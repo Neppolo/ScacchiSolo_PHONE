@@ -3,6 +3,7 @@ import { HomeScreen } from '../features/home/HomeScreen';
 import { PlayScreen } from '../features/play/PlayScreen';
 import { HistoryScreen } from '../features/history/HistoryScreen';
 import { SettingsScreen } from '../features/settings/SettingsScreen';
+import { PvpScreen } from '../features/pvp/PvpScreen';
 import { ReviewScreen } from '../features/review/ReviewScreen';
 import { useGameStore } from '../store/gameStore';
 import { useNav } from '../store/navStore';
@@ -30,7 +31,7 @@ export function App() {
 
   const playing = screen === 'play';
   const reviewing = route.name === 'review';
-  const showNav = !playing && !reviewing;
+  const showNav = !playing && !reviewing && route.name !== 'pvp';
 
   return (
     <>
@@ -40,6 +41,8 @@ export function App() {
       <div style={{ paddingBottom: showNav ? 72 : 0 }}>
         {playing ? (
           <PlayScreen />
+        ) : route.name === 'pvp' ? (
+          <PvpScreen />
         ) : route.name === 'review' ? (
           <ReviewScreen gameId={route.gameId} />
         ) : route.name === 'history' ? (

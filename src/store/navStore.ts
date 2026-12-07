@@ -4,6 +4,7 @@ export type Route =
   | { name: 'home' }
   | { name: 'history' }
   | { name: 'settings' }
+  | { name: 'pvp' }
   | { name: 'review'; gameId: string };
 
 interface NavState {
