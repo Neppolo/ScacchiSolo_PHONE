@@ -18,7 +18,12 @@ Fatto (89 test con Vitest: `npm test`; `npm run typecheck`; `npm run build`):
   Vedi variante, Riprova da qui, Storico, esportazione PGN, Elo stimato, Impostazioni.
 - `core/`: `uci`, `engineClient`, `enginePool`, `openings`, `analysis/*`, `bot/*`, `rating/playerElo`, `chess/game.ts`
 
-Da fare: fasi 5 e 6 (vedi ARCHITECTURE.md). Il pacchetto `tsx` non serve più (test con Vitest).
+- Fase 5: categorie Grande/Brillante/Occasione persa/Libro, temi, suoni, funzionamento offline; modalità a due giocatori
+  sullo stesso telefono (`features/pvp`).
+- Fase 6: bot manuali (400–1200) tarati con `scripts/tune.ts` (`npx tsx scripts/tune.ts --pairs 400:600 --games 100 --parallel 4`),
+  valori e risultati in ARCHITECTURE.md (2026-12-07).
+
+Da fare: provare i bot sul telefono; ricontrollare con partite i bot nativi se serve.
 
 ## Regole
 
