@@ -3,6 +3,8 @@ import { itGame, it } from '../../i18n/it';
 import { BOT_PROFILES, bandOf, recommendedBot, type Band } from '../../core/bot/profiles';
 import { useGameStore } from '../../store/gameStore';
 import { useProfile } from '../../store/profileStore';
+import { useNav } from '../../store/navStore';
+import { itPvp } from '../../i18n/it';
 
 const BANDS: Band[] = ['Principiante', 'Intermedio', 'Avanzato', 'Esperto'];
 
@@ -27,6 +29,8 @@ export function HomeScreen() {
           <small style={{ display: 'block', opacity: 0.85 }}>{t.resumeInfo(saved.moves.length)}</small>
         </button>
       )}
+
+      <button style={{ minHeight: 56 }} onClick={() => useNav.getState().go({ name: 'pvp' })}>{itPvp.open}</button>
 
       <h2 style={{ margin: '8px 0 0', fontSize: 18 }}>{t.colorTitle}</h2>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
